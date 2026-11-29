@@ -1,0 +1,26 @@
+name: pilot-ci
+on:
+  push:
+    branches: ['tmp/ci-*']
+jobs:
+  with-fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22.22.3'}
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: node_modules/.bin/jest -c libs/core/jest.config.ts libs/core/multi-combobox
+  without-fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22.22.3'}
+      - name: drop the one-line fix, keep the new spec
+        run: sed -i '/this._destroyRef.onDestroy(() => this._dsSubscription?.unsubscribe());/d' libs/core/multi-combobox/base-multi-combobox.class.ts
+      - run: git diff --stat
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: node_modules/.bin/jest -c libs/core/jest.config.ts libs/core/multi-combobox -t "stop forwarding data source events"
